@@ -12,19 +12,21 @@
 #           firmware/ath10k/QCA9377/hw1.0/{board.bin,firmware-sdio-5.bin,firmware-sdio-5-otp.bin}
 #           firmware/qca/{nvm_00230302.bin,rampatch_00230302.bin}
 #   KEYS    directory with the signing keys; made if it does not exist. Keep it:
-#           a ROM signed with other keys cannot be updated without erasing the data
+#           a ROM signed with other keys cannot be updated without erasing the data.
+#           "test": the test keys of Android, which everybody has. For userdebug
+#           builds only: whoever has them can replace any part of the system
 #
 # Needs java, python3, openssl and about 15 GB next to OUTPUT.
 set -euo pipefail
 die() { echo "assemble: $*" >&2; exit 1; }
 [ $# = 5 ] || { sed -n '6,20p' "$0"; exit 1; }
-TF=$(realpath "$1"); OT=$(realpath "$2"); X=$(realpath "$3"); K=$(realpath -m "$4"); R=$(realpath -m "$5")
+TF=$(realpath "$1"); OT=$(realpath "$2"); X=$(realpath "$3"); K=$([ "$4" = test ] && echo test || realpath -m "$4"); R=$(realpath -m "$5")
 [ -s "$X/firmware/ath10k/QCA9377/hw1.0/board.bin" ] || die "no board.bin in $X: there would be no Wi-Fi"
 mkdir -p "$R"; T=$(mktemp -d "$R/tmp.XXXXXX"); trap 'rm -rf "$T"' EXIT
 python3 -I -m zipfile -e "$OT" "$T/ota"; chmod -R u+x "$T/ota/bin"
 export PATH="$T/ota/bin:$PATH" TMPDIR="$T"
 
-if [ ! -d "$K" ]; then
+if [ "$K" != test ] && [ ! -d "$K" ]; then
 	(umask 077; mkdir -p "$K"
 	for k in releasekey platform shared media networkstack bluetooth nfc sdk_sandbox testkey; do
 		openssl genrsa -f4 -out "$T/k.pem" 4096 2> /dev/null
@@ -72,8 +74,22 @@ with zipfile.ZipFile(src) as i, zipfile.ZipFile(dst, 'w', zipfile.ZIP_STORED, al
         o.writestr(z, open(p, 'rb').read())
         print(('replaced ' if n in names else 'added ') + n)
 END
-sign_target_files_apks -o -d "$K" "$T/target_files.zip" "$T/signed.zip" > "$R/sign.log" 2>&1 || { tail -20 "$R/sign.log" >&2; die "signing failed, see $R/sign.log"; }
-rm "$T/target_files.zip"
+BUILD=$(python3 -I - "$T/target_files.zip" << 'END'
+import re, sys, zipfile
+print(re.search(r'^ro\.build\.type=(\w+)$', zipfile.ZipFile(sys.argv[1]).read('SYSTEM/build.prop').decode(), re.M).group(1))
+END
+)
+if [ "$K" = test ]; then
+	[ "$BUILD" != user ] || die "a user build with test keys would only look safe"
+	K=$T/ota/build/make/target/product/security; [ -s "$K/testkey.pk8" ] || die "no test keys in $OT"
+	cp "$K/testkey.pk8" "$T/releasekey.pk8"; cp "$K/testkey.x509.pem" "$T/releasekey.x509.pem"; K=$T
+	mv "$T/target_files.zip" "$T/signed.zip"
+	add_img_to_target_files -a "$T/signed.zip" > "$R/sign.log" 2>&1 || { tail -20 "$R/sign.log" >&2; die "no images, see $R/sign.log"; }
+else
+	sign_target_files_apks -o -d "$K" "$T/target_files.zip" "$T/signed.zip" > "$R/sign.log" 2>&1 || { tail -20 "$R/sign.log" >&2; die "signing failed, see $R/sign.log"; }
+	rm "$T/target_files.zip"
+fi
+echo "variant: $BUILD"
 ota_from_target_files -k "$K/releasekey" --block --backup=true "$T/signed.zip" "$R/gtaxllte-install.zip" > "$R/ota.log" 2>&1 || { tail -20 "$R/ota.log" >&2; die "no install package, see $R/ota.log"; }
 python3 -I - "$T/signed.zip" "$R" << 'END'
 import shutil, sys, zipfile
