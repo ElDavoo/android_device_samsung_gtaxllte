@@ -32,7 +32,7 @@ source build/envsetup.sh && breakfast gtaxllte && mka bacon
 
 ## Call sound: how the hardware works
 
-State: 27 December 2026. **Not in the ROM yet**; the path is found and switched, but was not heard in a call.
+State: 27 December 2026. **In the ROM, but never heard in a real call.** Tested on the tablet without a call: Android's "in call" state switches the path, the microphone, the volume steps and mute; apps can still play and record meanwhile; everything is undone at the end, also when the audio service crashes in between. The modem's clock line is only in the device tree of the new kernel and was tested by hand.
 
 The modem's sound does not go through Android. It arrives inside the Exynos at input 2 of the digital mixer (s1402x, `0x14880000`), which adds it to Android's own sound on the way to the codec (RT5659), and sends the codec's microphone back to the modem:
 
@@ -52,10 +52,19 @@ modem          <-- microphone <----------- codec
 | `0x58` what goes out | `0x01` | `0x0a` | bits 3 to 5 = 1: the modem gets the codec's microphone. Bits 0 to 2 = 2: Android records the mixer for recordings |
 | `0x00` | `0x03` | `0x01`, then `0x03` | starts the data path again after every change |
 
-- The modem's sound is only on the left channel, so the codec should copy it to both
-- The mixer has power only while Android plays something. So silence has to be played during a call
+- The modem's sound is only on the left channel, so the codec takes the left one for both sides during a call
+- The codec runs only while Android plays or records something. So the audio HAL plays silence during a call when no app plays
 - Speaker or headset, volume (0 to 5) and mute are told to the modem by shannond (`vendor.audio.call_path`, `call_volume`, `call_mute`); the modem sets the level and removes the echo
 - For a Bluetooth headset, input 3 is used in the same way (`SRC3`, bit 2 of `0x3c`)
+
+Who does what:
+
+| Part | Task |
+|---|---|
+| [Mixer driver](https://github.com/ElDavoo/linux-exynos7870/blob/gtaxllte/7.3/sound/soc/samsung/s1402x.c) | the control `Modem Call Switch`: clock, input 2, way back to the modem. Keeps the tablet awake meanwhile. The registers for recording a call (`0x34`, bits 0 to 2 of `0x58`) are left alone |
+| [Patch for TinyHAL](https://github.com/ElDavoo/gtaxlwifi-lineageos/tree/ci/patches/external_tinyhal) | follows Android's "in call" state, output device, volume and mute |
+| `configs/audio/audio.gtaxllte.xml` | the stream `call`: which controls belong to a call |
+| [shannond](https://github.com/ElDavoo/hardware_samsung_shannond) | tells the modem |
 
 The switches are those of Samsung's `mixer_paths.xml` (`route-cp`). The clock gate and the left channel are known from the [Galaxy A3 2017 project](https://github.com/a3y17lte-mainline), whose [mixer driver](https://github.com/a3y17lte-mainline/kernel_samsung_exynos7870/blob/HEAD/sound/soc/samsung/exynos7870-audmixer.c) and [audio HAL](https://github.com/a3y17lte-mainline/device_samsung_a3y17lte/tree/HEAD/aidl/audio) have calls with sound.
 

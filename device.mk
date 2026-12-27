@@ -11,7 +11,7 @@ PRODUCT_SOONG_NAMESPACES += $(LTE_PATH)
 
 # Audio: TinyHAL opens /vendor/etc/audio.<ro.product.vendor.device>.xml
 PRODUCT_COPY_FILES += \
-    device/samsung/gtaxlwifi/configs/audio/audio.gtaxlwifi.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio.gtaxllte.xml
+    $(LTE_PATH)/configs/audio/audio.gtaxllte.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio.gtaxllte.xml
 
 # GPS: the K140 GNSS core of the Exynos 7870 with open firmware and an open
 # library. HALs may not use the network, so assisted GPS is a program of its own.

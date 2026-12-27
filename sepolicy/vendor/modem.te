@@ -43,7 +43,9 @@ allow rild self:capability2 { wake_alarm block_suspend };
 allow rild proc_net:file rw_file_perms;
 wakelock_use(rild)
 allow rild fwk_stats_service:service_manager find;
+# Speaker or headset, volume and mute of a call: the audio service tells, the modem does it
 get_prop(rild, vendor_audio_prop)
+set_prop(hal_audio_default, vendor_audio_prop)
 # IPsec of the IMS network
 allow rild self:netlink_xfrm_socket { create_socket_perms_no_ioctl nlmsg_read nlmsg_write };
 
