@@ -29,3 +29,34 @@ source build/envsetup.sh && breakfast gtaxllte && mka bacon
 ```
 
 **State: 27 December 2026, new.** The parts have been running on one SM-T585 as a Magisk module; this tree was made from it.
+
+## Call sound: how the hardware works
+
+State: 27 December 2026. **Not in the ROM yet**; the path is found and switched, but was not heard in a call.
+
+The modem's sound does not go through Android. It arrives inside the Exynos at input 2 of the digital mixer (s1402x, `0x14880000`), which adds it to Android's own sound on the way to the codec (RT5659), and sends the codec's microphone back to the modem:
+
+```
+Android (I2S0) -> input 1 --+
+modem          -> input 2 --+--> mixer --> codec --> speaker, headphones
+modem          <-- microphone <----------- codec
+```
+
+| Register | Without a call | In a call | Meaning |
+|---|---|---|---|
+| `0x148d083c` (clock controller) | 0 | 1 | lets the modem's bit clock through. Without it there is silence |
+| `0x14` input 2 | `0x62` after a reset | `0x00` | I2S, 16 bit, 32 bit clocks per sample; the modem gives the clock, at the call's sample rate |
+| `0x3c` parts that run | `0x08` | `0x0a` | bit 1: converter from the modem's sample rate to 48 kHz |
+| `0x40` mixer | `0x08` | `0x88` | bit 7: input 2 on. Bits 4 to 6: attenuation, 0 is none, 7 is 20.56 dB |
+| `0x34` mixer for recordings | `0x00` | `0x88` | both inputs, so that an app could record the call |
+| `0x58` what goes out | `0x01` | `0x0a` | bits 3 to 5 = 1: the modem gets the codec's microphone. Bits 0 to 2 = 2: Android records the mixer for recordings |
+| `0x00` | `0x03` | `0x01`, then `0x03` | starts the data path again after every change |
+
+- The modem's sound is only on the left channel, so the codec should copy it to both
+- The mixer has power only while Android plays something. So silence has to be played during a call
+- Speaker or headset, volume (0 to 5) and mute are told to the modem by shannond (`vendor.audio.call_path`, `call_volume`, `call_mute`); the modem sets the level and removes the echo
+- For a Bluetooth headset, input 3 is used in the same way (`SRC3`, bit 2 of `0x3c`)
+
+The switches are those of Samsung's `mixer_paths.xml` (`route-cp`). The clock gate and the left channel are known from the [Galaxy A3 2017 project](https://github.com/a3y17lte-mainline), whose [mixer driver](https://github.com/a3y17lte-mainline/kernel_samsung_exynos7870/blob/HEAD/sound/soc/samsung/exynos7870-audmixer.c) and [audio HAL](https://github.com/a3y17lte-mainline/device_samsung_a3y17lte/tree/HEAD/aidl/audio) have calls with sound.
+
+`tools/callpath.c` switches this path by hand, as root, and shows how loud the call is.
