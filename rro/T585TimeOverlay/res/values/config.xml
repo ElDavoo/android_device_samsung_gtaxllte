@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the time of the satellites when there is neither internet nor a mobile network. Only listens to positions that apps ask for anyway -->
+    <bool name="config_enableGnssTimeUpdateService">true</bool>
+    <string-array name="config_autoTimeSourcesPriority">
+        <item>network</item>
+        <item>telephony</item>
+        <item>gnss</item>
+    </string-array>
+</resources>

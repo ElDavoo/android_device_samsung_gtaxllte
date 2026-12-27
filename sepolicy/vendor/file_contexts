@@ -1,0 +1,11 @@
+# LTE modem
+/dev/wwan0sipc[0-9]+     u:object_r:radio_device:s0
+/dev/wwan0sipcrfs[0-9]+  u:object_r:radio_device:s0
+/dev/block/by-name/RADIO  u:object_r:gtaxllte_radio_block_device:s0
+/dev/block/by-name/EFS    u:object_r:gtaxllte_efs_block_device:s0
+/data/vendor/modem(/.*)?  u:object_r:gtaxllte_modem_data_file:s0
+/vendor/bin/gtaxllte-modem-setup\.sh  u:object_r:gtaxllte_modem_setup_exec:s0
+/vendor/bin/hw/android\.hardware\.radio-service\.gtaxllte  u:object_r:rild_exec:s0
+
+# Assisted GPS
+/vendor/bin/kgnss-supl  u:object_r:gtaxllte_supl_exec:s0

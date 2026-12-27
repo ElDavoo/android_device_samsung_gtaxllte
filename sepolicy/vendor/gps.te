@@ -1,0 +1,13 @@
+# Assisted GPS for open-exynos-gnss: the GNSS service itself has no network. It asks with a property and finds the orbits as a file
+type gtaxllte_supl, domain;
+type gtaxllte_supl_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(gtaxllte_supl)
+net_domain(gtaxllte_supl)
+allow gtaxllte_supl gps_vendor_data_file:dir rw_dir_perms;
+allow gtaxllte_supl gps_vendor_data_file:file create_file_perms;
+allow gtaxllte_supl system_security_cacerts_file:dir r_dir_perms;
+allow gtaxllte_supl system_security_cacerts_file:file r_file_perms;
+
+vendor_internal_prop(gtaxllte_gps_prop)
+set_prop(vendor_init, gtaxllte_gps_prop)
+set_prop(hal_gnss_default, gtaxllte_gps_prop)

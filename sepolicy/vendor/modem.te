@@ -1,0 +1,52 @@
+# The modem of the SM-T585
+#   gtaxllte_modem_setup  copies its firmware and settings from the tablet itself
+#   kernel                loads them
+#   rild                  shannond, the open LTE service
+type gtaxllte_modem_data_file, file_type, data_file_type;
+type gtaxllte_radio_block_device, dev_type;
+type gtaxllte_efs_block_device, dev_type;
+# EFS is mounted for the copy with this label for all its files: read only, without its journal
+type gtaxllte_efs_file, fs_type, contextmount_type;
+
+type gtaxllte_modem_setup, domain;
+type gtaxllte_modem_setup_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(gtaxllte_modem_setup)
+
+allow gtaxllte_modem_setup vendor_shell_exec:file rx_file_perms;
+allow gtaxllte_modem_setup vendor_toolbox_exec:file rx_file_perms;
+# stdio_to_kmsg opens /dev/kmsg_debug
+allow gtaxllte_modem_setup kmsg_debug_device:chr_file { getattr ioctl write };
+allow gtaxllte_modem_setup self:capability { chown fowner fsetid dac_override };
+allow gtaxllte_modem_setup block_device:dir search;
+allow gtaxllte_modem_setup gtaxllte_radio_block_device:blk_file r_file_perms;
+allow gtaxllte_modem_setup mnt_vendor_file:dir search;
+r_dir_file(gtaxllte_modem_setup, gtaxllte_efs_file)
+allow gtaxllte_modem_setup gtaxllte_modem_data_file:dir create_dir_perms;
+allow gtaxllte_modem_setup gtaxllte_modem_data_file:file create_file_perms;
+
+allow init gtaxllte_efs_block_device:blk_file rw_file_perms;
+allow init gtaxllte_efs_file:dir mounton;
+
+# The kernel's firmware loader follows the links in /vendor/firmware to /data. There is no other way
+# to give it a firmware that is not part of the build
+typeattribute kernel data_between_core_and_vendor_violators;
+allow kernel vendor_firmware_file:lnk_file read;
+allow kernel gtaxllte_modem_data_file:dir search;
+allow kernel gtaxllte_modem_data_file:file r_file_perms;
+allow kernel gtaxllte_modem_data_file:system firmware_load;
+
+# The modem writes its settings and small files through the service
+allow rild gtaxllte_modem_data_file:dir create_dir_perms;
+allow rild gtaxllte_modem_data_file:file { create_file_perms map };
+allow rild radio_device:chr_file { rw_file_perms map };
+allow rild self:capability2 { wake_alarm block_suspend };
+allow rild proc_net:file rw_file_perms;
+wakelock_use(rild)
+allow rild fwk_stats_service:service_manager find;
+get_prop(rild, vendor_audio_prop)
+# IPsec of the IMS network
+allow rild self:netlink_xfrm_socket { create_socket_perms_no_ioctl nlmsg_read nlmsg_write };
+
+type gtaxllte_ims_service, hal_service_type, service_manager_type;
+allow rild gtaxllte_ims_service:service_manager { add find };
+allow radio gtaxllte_ims_service:service_manager find;

@@ -1,0 +1,18 @@
+# The files of the modem have to be there before the radio service (class hal)
+# opens its port, which starts the modem
+on post-fs-data
+    mkdir /data/vendor/modem 0771 root root
+    mkdir /data/vendor/modem/firmware 0755 root root
+    mkdir /data/vendor/modem/nv 02750 radio root
+    mkdir /mnt/vendor/efs 0750 root root
+    mount ext4 /dev/block/by-name/EFS /mnt/vendor/efs ro nosuid nodev noexec noatime noload,context=u:object_r:gtaxllte_efs_file:s0
+    exec_start vendor.gtaxllte-modem-setup
+    umount /mnt/vendor/efs
+
+service vendor.gtaxllte-modem-setup /vendor/bin/gtaxllte-modem-setup.sh
+    user root
+    group root
+    capabilities CHOWN FOWNER FSETID DAC_OVERRIDE
+    stdio_to_kmsg
+    disabled
+    oneshot

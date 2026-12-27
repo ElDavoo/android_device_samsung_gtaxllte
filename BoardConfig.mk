@@ -1,0 +1,21 @@
+#
+# SPDX-FileCopyrightText: 2026 Davide Palma
+# SPDX-License-Identifier: Apache-2.0
+#
+
+GTAXL_VARIANT := lte
+include device/samsung/gtaxlwifi/BoardConfig.mk
+
+# Kernel: the same tree with the modem, the GNSS core and the LTE model's
+# device tree
+GTAXL_DTB_NAME := exynos7870-gtaxllte
+TARGET_KERNEL_CONFIG_EXT += device/samsung/gtaxllte/configs/kernel/lte.config
+
+# The recovery of the Wi-Fi model may install this, too
+TARGET_OTA_ASSERT_DEVICE := gtaxllte,gtaxlwifi
+
+# SELinux
+BOARD_VENDOR_SEPOLICY_DIRS += device/samsung/gtaxllte/sepolicy/vendor
+
+# VINTF: the LTE service brings its own fragment, and there is no Widevine
+DEVICE_MANIFEST_FILE := device/samsung/gtaxllte/configs/manifest.xml

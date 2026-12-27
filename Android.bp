@@ -1,0 +1,47 @@
+//
+// SPDX-FileCopyrightText: 2026 Davide Palma
+// SPDX-License-Identifier: Apache-2.0
+//
+
+soong_namespace {
+}
+
+// Overlays
+runtime_resource_overlay {
+    name: "T585TelephonyOverlay",
+    sdk_version: "current",
+    product_specific: true,
+    resource_dirs: ["rro/T585TelephonyOverlay/res"],
+    manifest: "rro/T585TelephonyOverlay/AndroidManifest.xml",
+}
+
+runtime_resource_overlay {
+    name: "T585SettingsOverlay",
+    sdk_version: "current",
+    product_specific: true,
+    resource_dirs: ["rro/T585SettingsOverlay/res"],
+    manifest: "rro/T585SettingsOverlay/AndroidManifest.xml",
+}
+
+runtime_resource_overlay {
+    name: "T585TimeOverlay",
+    sdk_version: "current",
+    product_specific: true,
+    resource_dirs: ["rro/T585TimeOverlay/res"],
+    manifest: "rro/T585TimeOverlay/AndroidManifest.xml",
+}
+
+// The kernel asks for the modem's files under these names
+install_symlink {
+    name: "gtaxllte_modem_link",
+    vendor: true,
+    installed_location: "firmware/samsung/gtaxllte/modem.bin",
+    symlink_target: "/data/vendor/modem/firmware/modem.bin",
+}
+
+install_symlink {
+    name: "gtaxllte_modem_nv_link",
+    vendor: true,
+    installed_location: "firmware/samsung/gtaxllte/modem-nv.bin",
+    symlink_target: "/data/vendor/modem/nv/nv_data.bin",
+}
