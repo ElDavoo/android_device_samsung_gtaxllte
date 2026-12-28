@@ -1,0 +1,8 @@
+# Lowers the transmit power while the tablet is held at an antenna.
+# Root: the I2C device nodes belong to it. The capabilities are all it keeps:
+# NET_ADMIN for the Wi-Fi limit, BLOCK_SUSPEND to stay awake while it hands on a change.
+service vendor.gtaxllte-gripd /vendor/bin/gtaxllte-gripd
+    class hal
+    user root
+    group root input wakelock
+    capabilities NET_ADMIN BLOCK_SUSPEND

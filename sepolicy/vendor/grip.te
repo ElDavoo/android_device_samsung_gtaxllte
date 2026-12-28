@@ -1,0 +1,26 @@
+# The grip sensors: the transmit power goes down while the tablet is held at an antenna
+type gtaxllte_gripd, domain;
+type gtaxllte_gripd_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(gtaxllte_gripd)
+
+# The two sensors, and their interrupt lines and the cover's magnet switch
+type gtaxllte_i2c_device, dev_type;
+allow gtaxllte_gripd gtaxllte_i2c_device:chr_file rw_file_perms;
+r_dir_file(gtaxllte_gripd, sysfs)
+allow gtaxllte_gripd input_device:dir r_dir_perms;
+allow gtaxllte_gripd input_device:chr_file r_file_perms;
+
+# A charger moves the sensors' baseline
+r_dir_file(gtaxllte_gripd, sysfs_batteryinfo)
+
+# The Wi-Fi limit
+allow gtaxllte_gripd self:netlink_generic_socket create_socket_perms_no_ioctl;
+allow gtaxllte_gripd self:capability net_admin;
+
+# Awake while a change is handed on
+allow gtaxllte_gripd self:capability2 block_suspend;
+
+# The radio service tells the modem
+vendor_internal_prop(vendor_gtaxllte_grip_prop)
+set_prop(gtaxllte_gripd, vendor_gtaxllte_grip_prop)
+get_prop(rild, vendor_gtaxllte_grip_prop)

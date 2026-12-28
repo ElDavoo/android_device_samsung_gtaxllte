@@ -1,2 +1,3 @@
 vendor.gps.supl  u:object_r:vendor_gtaxllte_gps_prop:s0 exact string
 ro.vendor.gps.supl_service  u:object_r:vendor_gtaxllte_gps_prop:s0 exact string
+vendor.radio.grip  u:object_r:vendor_gtaxllte_grip_prop:s0 exact string

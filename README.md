@@ -9,6 +9,7 @@ Device tree with **open firmware, libraries and services** for LTE, GPS and vide
 | GPS, GLONASS, BeiDou, Galileo with OSNMA | open library and open firmware | [open-exynos-gnss](https://github.com/ElDavoo/open-exynos-gnss), [open-exynos-gnss-firmware](https://github.com/ElDavoo/open-exynos-gnss-firmware) |
 | Video decoder and encoder | open firmware | [open-exynos-mfc](https://github.com/ElDavoo/open-exynos-mfc) |
 | Wi-Fi | open firmware, needs the calibration file of the tablet | [open-qca9377-firmware](https://github.com/ElDavoo/open-qca9377-firmware) |
+| Grip (SAR) sensors | less mobile and Wi-Fi transmit power while the tablet is held at an antenna; not yet tested on a tablet | [grip/](grip/README.md) |
 
 `firmware/` has the open firmware as built from these repositories (MIT licence).
 

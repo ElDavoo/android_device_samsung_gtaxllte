@@ -1,0 +1,83 @@
+# Grip sensors: less transmit power while the tablet is held at an antenna
+
+Radio equipment is certified for how much of its energy a body close to it
+takes up (SAR). The SM-T585 passes with less than its full power near an
+antenna: two capacitive sensors tell when something is there, and the
+transmitters then turn down. Without this, the tablet transmits at full power
+whatever touches it.
+
+**State: not yet tested on the tablet.** The service's logic is tested on a PC
+against a made-up chip, and the values come from the vendor's software.
+
+## The hardware
+
+| | mobile antenna | Wi-Fi and Bluetooth antenna |
+|---|---|---|
+| where | top left | top right |
+| chip | Semtech SX9306 | Semtech SX9306 |
+| bus | I2C at `0x13860000` (mainline `i2c3`) | I2C at `0x13890000` (mainline `i2c6`) |
+| address | `0x28` | `0x2b` |
+| interrupt | `gpa2-4`, low until read, no pull | `gpa2-3`, the same |
+
+The electrode is on input CS2 of each chip. Registers, as the vendor sets them
+up (`sx9306.h`):
+
+| register | value | |
+|---|---|---|
+| `0x06` | `0x24` | scan period, CS2 alone enabled |
+| `0x07` | `0x43` | small range |
+| `0x08` | `0x57` | gain, frequency, resolution |
+| `0x09` | `0x02` | raw data filter |
+| `0x0a` | `0x80` | average threshold |
+| `0x0b` | `0x17` | average filters |
+| `0x0c` | `0x08` | proximity threshold |
+| `0x0d`, `0x0e` | `0x00` | hysteresis, unused |
+| `0x0f`, `0x10` | `0xc0`, `0xaa` | SAR engine |
+| `0x03` | `0x60` | interrupt on becoming near and far |
+
+`0x7f` = `0xde` resets the chip. `0x00` = `0xff` compensates: what is there now
+becomes "nothing near". `0x01` bit 6 says that CS2 is near. The vendor
+compensates again when a charger is plugged or pulled and when the cover is
+closed, as both move the baseline.
+
+The vendor's values are in the device tree of the stock boot image and in the
+kernel source Samsung publishes (`drivers/sensors/sx9306*`). The code here is
+new.
+
+## What the service does
+
+`gtaxllte-gripd` programs both chips, waits for their interrupts and looks
+every two seconds anyway.
+
+- **Mobile:** it sets `vendor.radio.grip` to `1` or `0`. The radio service
+  passes that to the modem, which holds its own reduction for every band.
+- **Wi-Fi:** while near, it limits the radio to 14 dBm on 2.4 GHz and 11 dBm on
+  5 GHz (the vendor's `grippower.info` for this tablet reads `14:11`), over
+  nl80211, the same limit `iw dev wlan0 set txpower limit` sets.
+- **Bluetooth** transmits at 11.5 dBm at most and needs no reduction.
+
+A sensor that cannot be read counts as near.
+
+`adb shell /vendor/bin/gtaxllte-gripd dump` (as root) prints the measurements,
+for trying it out with a hand.
+
+## The modem's message
+
+Samsung's IPC format, channel FMT:
+
+| field | value |
+|---|---|
+| main command | `0x0A` (MISC) |
+| sub command | `0x10` |
+| type | `0x05` (event: no answer) |
+| payload | 32 bits, little endian: a set of reasons to reduce power. Bit 0: the grip sensor is near |
+
+The vendor's Android sends the whole set each time it changes; `0` takes the
+reduction away. Its other bits are for a flip cover's lid (`0x1000`) and a
+certified cover (`0x4000`), which this tablet does not use.
+
+## For comparison: the power levels
+
+From the report of the US certification (FCC ID `A3LSMT585`), with a sensor
+active the mobile power goes down by 3.5 to 9.5 dB depending on the band, and
+Wi-Fi on 5 GHz stays at about 11 dBm.

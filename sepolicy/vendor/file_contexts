@@ -9,3 +9,7 @@
 
 # Assisted GPS
 /vendor/bin/kgnss-supl  u:object_r:gtaxllte_supl_exec:s0
+
+# Grip sensors
+/dev/i2c-[0-9]+           u:object_r:gtaxllte_i2c_device:s0
+/vendor/bin/gtaxllte-gripd  u:object_r:gtaxllte_gripd_exec:s0

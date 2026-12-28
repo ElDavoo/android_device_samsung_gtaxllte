@@ -1,0 +1,17 @@
+//
+// SPDX-FileCopyrightText: 2026 Davide Palma
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_binary {
+    name: "gtaxllte-gripd",
+    vendor: true,
+    srcs: ["main.cpp"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    shared_libs: ["liblog"],
+    init_rc: ["gtaxllte-gripd.rc"],
+}

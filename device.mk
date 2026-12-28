@@ -25,6 +25,10 @@ PRODUCT_COPY_FILES += \
 PRODUCT_VENDOR_PROPERTIES += \
     ro.vendor.gps.supl_service=1
 
+# Less transmit power while the tablet is held at an antenna (grip/README.md)
+PRODUCT_PACKAGES += \
+    gtaxllte-gripd
+
 # LTE: shannond, with the modem's own firmware. The setup copies that and the
 # modem's settings out of RADIO and EFS at the first start, reading only.
 PRODUCT_PACKAGES += \
