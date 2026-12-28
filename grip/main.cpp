@@ -194,8 +194,9 @@ int main(int argc, char** argv) {
             lastMobile = mobileNear;
         }
 
-        // While near, again each time: interfaces come and go, and change channel
-        if (wifiNear || lastWifi == 1) {
+        // While near, again each time: interfaces come and go, and change channel. And once
+        // at the start: a limit of an earlier run of the service may still be there
+        if (wifiNear || lastWifi != 0) {
             std::map<uint32_t, std::vector<uint32_t>> radios;
             if (nl80211.radios(&radios)) {
                 for (const auto& [wiphy, frequencies] : radios) {
