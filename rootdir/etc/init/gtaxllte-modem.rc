@@ -6,13 +6,22 @@ on post-fs-data
     mkdir /data/vendor/modem/nv 02750 radio root
     mkdir /mnt/vendor/efs 0750 root root
     mount ext4 /dev/block/by-name/EFS /mnt/vendor/efs ro nosuid nodev noexec noatime noload,context=u:object_r:gtaxllte_efs_file:s0
-    exec_start vendor.gtaxllte-modem-setup
+    exec_start vendor.gtaxllte-modem-firmware
+    exec_start vendor.gtaxllte-modem-settings
     umount /mnt/vendor/efs
 
-service vendor.gtaxllte-modem-setup /vendor/bin/gtaxllte-modem-setup.sh
+service vendor.gtaxllte-modem-firmware /vendor/bin/gtaxllte-modem-setup.sh firmware
     user root
     group root
-    capabilities CHOWN FOWNER FSETID DAC_OVERRIDE
+    stdio_to_kmsg
+    disabled
+    oneshot
+
+# In EFS they belong to radio, and to nobody else. The group of the copy is that of the
+# directory: root, for the kernel
+service vendor.gtaxllte-modem-settings /vendor/bin/gtaxllte-modem-setup.sh settings
+    user radio
+    group root
     stdio_to_kmsg
     disabled
     oneshot

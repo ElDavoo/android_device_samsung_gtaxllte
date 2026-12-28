@@ -16,7 +16,6 @@ allow gtaxllte_modem_setup vendor_shell_exec:file rx_file_perms;
 allow gtaxllte_modem_setup vendor_toolbox_exec:file rx_file_perms;
 # stdio_to_kmsg opens /dev/kmsg_debug
 allow gtaxllte_modem_setup kmsg_debug_device:chr_file { getattr ioctl write };
-allow gtaxllte_modem_setup self:capability { chown fowner fsetid dac_override };
 allow gtaxllte_modem_setup block_device:dir search;
 allow gtaxllte_modem_setup gtaxllte_radio_block_device:blk_file r_file_perms;
 allow gtaxllte_modem_setup mnt_vendor_file:dir search;
