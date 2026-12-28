@@ -44,6 +44,10 @@ PRODUCT_VENDOR_PROPERTIES += \
 PRODUCT_COPY_FILES += \
     $(LTE_PATH)/firmware/s5p-mfc-v10.fw:$(TARGET_COPY_OUT_VENDOR)/firmware/s5p-mfc-v10.fw
 
+# USB: suspend cuts the connection to a computer
+PRODUCT_PACKAGES += \
+    gtaxllte-usb-awake
+
 # Overlays
 PRODUCT_PACKAGES += \
     T585TelephonyOverlay \

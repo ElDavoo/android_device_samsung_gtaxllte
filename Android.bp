@@ -45,3 +45,16 @@ install_symlink {
     installed_location: "firmware/samsung/gtaxllte/modem-nv.bin",
     symlink_target: "/data/vendor/modem/nv/nv_data.bin",
 }
+
+// Keeps the tablet awake while a computer uses it over USB
+cc_binary {
+    name: "gtaxllte-usb-awake",
+    vendor: true,
+    srcs: ["usb-awake/usb-awake.c"],
+    init_rc: ["usb-awake/gtaxllte-usb-awake.rc"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+}

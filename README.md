@@ -30,6 +30,10 @@ source build/envsetup.sh && breakfast gtaxllte && mka bacon
 
 **State: 27 December 2026, new.** The parts have been running on one SM-T585 as a Magisk module; this tree was made from it.
 
+## USB with the screen off
+
+In suspend (s2idle) the USB controller does not answer, and the computer drops the connection: with the screen off, adb and file transfers broke off every few seconds (5 times in 35 s; not once with a wake lock). `usb-awake/` holds a wake lock while a computer has configured the USB connection **and** the charger reports power. A wall charger or a pulled cable does not keep the tablet awake. In 40 s with the screen off: no disconnection, no suspend.
+
 ## Call sound: how the hardware works
 
 State: 27 December 2026. **In the ROM, but never heard in a real call.** Tested on the tablet without a call: Android's "in call" state switches the path, the microphone, the volume steps and mute; apps can still play and record meanwhile; everything is undone at the end, also when the audio service crashes in between. The modem's clock line is only in the device tree of the new kernel and was tested by hand.
