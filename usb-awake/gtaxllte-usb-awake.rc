@@ -1,5 +1,0 @@
-service vendor.gtaxllte-usb-awake /vendor/bin/gtaxllte-usb-awake
-    class late_start
-    user system
-    group system wakelock
-    capabilities BLOCK_SUSPEND
