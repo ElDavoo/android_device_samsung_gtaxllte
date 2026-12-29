@@ -48,6 +48,16 @@ PRODUCT_VENDOR_PROPERTIES += \
 PRODUCT_COPY_FILES += \
     $(LTE_PATH)/firmware/s5p-mfc-v10.fw:$(TARGET_COPY_OUT_VENDOR)/firmware/s5p-mfc-v10.fw
 
+# Wi-Fi and Bluetooth firmware: tools/radio-firmware.sh makes it before the build
+PRODUCT_COPY_FILES += \
+    $(LTE_PATH)/firmware/radio/ath10k/QCA9377/hw1.0/board.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/ath10k/QCA9377/hw1.0/board.bin \
+    $(LTE_PATH)/firmware/radio/ath10k/QCA9377/hw1.0/firmware-sdio-5.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/ath10k/QCA9377/hw1.0/firmware-sdio-5.bin \
+    $(LTE_PATH)/firmware/radio/qca/rampatch_00230302.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/qca/rampatch_00230302.bin \
+    $(LTE_PATH)/firmware/radio/qca/nvm_00230302.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/qca/nvm_00230302.bin \
+    $(LTE_PATH)/firmware/radio/qca/NOTICE.qca:$(TARGET_COPY_OUT_VENDOR)/firmware/qca/NOTICE.qca \
+    $(LTE_PATH)/firmware/radio/qca/LICENSE.QualcommAtheros-ath10k:$(TARGET_COPY_OUT_VENDOR)/firmware/qca/LICENSE.QualcommAtheros-ath10k \
+    $(LTE_PATH)/firmware/radio/LICENSE.open-qca9377-firmware:$(TARGET_COPY_OUT_VENDOR)/firmware/LICENSE.open-qca9377-firmware
+
 # Overlays
 PRODUCT_PACKAGES += \
     T585TelephonyOverlay \

@@ -8,16 +8,14 @@ Device tree with **open firmware, libraries and services** for LTE, GPS and vide
 | LTE | shannond instead of Samsung's RIL | [hardware_samsung_shannond](https://github.com/ElDavoo/hardware_samsung_shannond/tree/gtaxllte), originally for the Galaxy A3 2017 |
 | GPS, GLONASS, BeiDou, Galileo with OSNMA | open library and open firmware | [open-exynos-gnss](https://github.com/ElDavoo/open-exynos-gnss), [open-exynos-gnss-firmware](https://github.com/ElDavoo/open-exynos-gnss-firmware) |
 | Video decoder and encoder | open firmware | [open-exynos-mfc](https://github.com/ElDavoo/open-exynos-mfc) |
-| Wi-Fi | open firmware, needs the calibration file of the tablet | [open-qca9377-firmware](https://github.com/ElDavoo/open-qca9377-firmware) |
-| Grip (SAR) sensors | less mobile and Wi-Fi transmit power while the tablet is held at an antenna; not yet tested on a tablet | [grip/](grip/README.md) |
+| Wi-Fi | open firmware, with radio tables and the calibration file taken from Samsung's closed files | [open-qca9377-firmware](https://github.com/ElDavoo/open-qca9377-firmware) |
+| Grip (SAR) sensors | less mobile and Wi-Fi transmit power while the tablet is held at an antenna | [grip/](grip/README.md) |
 
 `firmware/` has the open firmware as built from these repositories (MIT licence).
 
-## What is not in here
+## Files of others
 
-- The **modem's own firmware** is signed by Samsung and stays closed. `rootdir/bin/gtaxllte-modem-setup.sh` copies it from the tablet's own RADIO partition at the first start, and the modem's settings from EFS. Both partitions are only read.
-- **Wi-Fi calibration (`board.bin`) and Bluetooth** files belong to Samsung and Qualcomm. The build leaves them out; without them there is no Wi-Fi and no Bluetooth. `vendor/samsung/gtaxllte/gtaxllte-vendor.mk` is included if it exists.
-- Widevine.
+This repository has none. `tools/radio-firmware.sh` fetches them before the build, at fixed revisions and checked: Samsung's Wi-Fi calibration file (`board.bin`) and the closed Wi-Fi firmware from which our build takes radio tables ([android_vendor_samsung_gtaxllte](https://github.com/Valera1978/android_vendor_samsung_gtaxllte)), and Qualcomm's Bluetooth files from [linux-firmware](https://gitlab.com/kernel-firmware/linux-firmware). Widevine is not included.
 
 ## Building
 
@@ -26,6 +24,7 @@ repo init -u https://github.com/LineageOS/android.git -b lineage-24.0 --git-lfs
 # local_manifests/gtaxllte.xml from https://github.com/ElDavoo/gtaxlwifi-lineageos (branch ci) into .repo/local_manifests/
 repo sync
 # apply patches/ from there, then
+device/samsung/gtaxllte/tools/radio-firmware.sh   # needs nix
 source build/envsetup.sh && breakfast gtaxllte && mka bacon
 ```
 
