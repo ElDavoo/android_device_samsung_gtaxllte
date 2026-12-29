@@ -11,8 +11,8 @@
 
 #include <dirent.h>
 #include <fcntl.h>
-#include <linux/i2c-dev.h>
-#include <linux/i2c.h>
+#include <linux/iio/events.h>
+#include <linux/iio/types.h>
 #include <linux/input.h>
 #include <log/log.h>
 #include <sys/epoll.h>
@@ -25,7 +25,6 @@
 #include <cstring>
 #include <string>
 
-#include "sx9306.h"
 #include "txpower.h"
 
 namespace {
@@ -34,56 +33,121 @@ namespace {
 constexpr char kModemProperty[] = "vendor.radio.grip";
 // How often to look anyway, while the tablet is awake
 constexpr int kPollMs = 2000;
+// The vendor's threshold for both sensors of the SM-T585
+constexpr char kThreshold[] = "160";
+// The vendor's scan period of 90 ms
+constexpr char kScanRate[] = "11.111111";
+// The electrode is on the third of the four inputs, CS2
+constexpr char kEnable[] = "events/in_proximity2_thresh_either_en";
+constexpr char kThresholdFile[] = "events/in_proximity_thresh_either_value";
 
-class I2cBus : public grip::Bus {
+bool writeFile(const std::string& path, const char* value) {
+    const int fd = open(path.c_str(), O_WRONLY | O_CLOEXEC);
+    if (fd < 0) return false;
+    const ssize_t n = static_cast<ssize_t>(strlen(value));
+    const bool ok = write(fd, value, n) == n;
+    close(fd);
+    return ok;
+}
+
+std::string readLine(const std::string& path) {
+    char buffer[64] = {};
+    const int fd = open(path.c_str(), O_RDONLY | O_CLOEXEC);
+    if (fd < 0) return "";
+    const ssize_t n = read(fd, buffer, sizeof(buffer) - 1);
+    close(fd);
+    std::string line(buffer, n > 0 ? n : 0);
+    while (!line.empty() && line.back() == '\n') line.pop_back();
+    return line;
+}
+
+// One sensor, through the kernel's SX9500 driver. A sensor that is not there or cannot
+// be set up counts as near: the transmitters then stay at the lower power.
+class Sensor {
   public:
-    I2cBus(const char* controller, uint8_t address) : controller_(controller), address_(address) {}
+    // The I2C controller's address: it does not depend on the numbers of the buses
+    explicit Sensor(const char* controller) : controller_(controller) {}
 
-    bool write(uint8_t reg, uint8_t value) override {
-        uint8_t data[2] = {reg, value};
-        i2c_msg msg{address_, 0, sizeof(data), data};
-        return transfer(&msg, 1);
+    // Sets the sensor up if it is not yet: what is there now becomes "nothing near"
+    bool start() {
+        if (events_ >= 0) return true;
+        const std::string dir = find();
+        if (dir.empty()) return false;
+        const std::string sys = "/sys/bus/iio/devices/" + dir + "/";
+        writeFile(sys + kEnable, "0");
+        writeFile(sys + "sampling_frequency", kScanRate);
+        if (!writeFile(sys + kThresholdFile, kThreshold) || !writeFile(sys + kEnable, "1")) {
+            return false;
+        }
+        const int device = open(("/dev/" + dir).c_str(), O_RDONLY | O_CLOEXEC);
+        if (device < 0) return false;
+        int events = -1;
+        const int result = ioctl(device, IIO_GET_EVENT_FD_IOCTL, &events);
+        close(device);
+        if (result < 0 || events < 0) return false;
+        fcntl(events, F_SETFL, O_NONBLOCK);
+        events_ = events;
+        sys_ = sys;
+        near_ = false;
+        return true;
     }
 
-    bool read(uint8_t reg, uint8_t* value) override {
-        i2c_msg msgs[2] = {{address_, 0, 1, &reg}, {address_, I2C_M_RD, 1, value}};
-        return transfer(msgs, 2);
+    // Takes the events that are waiting
+    void read() {
+        iio_event_data event;
+        while (events_ >= 0 && ::read(events_, &event, sizeof(event)) == sizeof(event)) {
+            // The driver calls "falling" what comes nearer
+            near_ = IIO_EVENT_CODE_EXTRACT_DIR(event.id) == IIO_EV_DIR_FALLING;
+        }
     }
 
-    void sleepMs(int ms) override { usleep(ms * 1000); }
+    // After something that moves the baseline, as a charger or the cover does: the chip
+    // compensates when a channel is switched on. Not while near, or a hand that is there
+    // would become part of the baseline
+    void compensate() {
+        if (events_ < 0 || near_) return;
+        writeFile(sys_ + kEnable, "0");
+        writeFile(sys_ + kEnable, "1");
+    }
+
+    // The measurement, for looking at it. Changes nothing, so it can run beside the service
+    std::string raw() const {
+        const std::string dir = find();
+        return dir.empty() ? "" : readLine("/sys/bus/iio/devices/" + dir + "/in_proximity2_raw");
+    }
+
+    bool near() const { return events_ < 0 || near_; }
+    bool failed() const { return events_ < 0; }
+    int fd() const { return events_; }
 
   private:
-    // The number in /dev/i2c-N depends on which buses the kernel enables, the
-    // controller's address does not
-    int openBus() {
-        DIR* dir = opendir("/sys/bus/i2c/devices");
-        if (dir == nullptr) return -1;
-        int fd = -1;
+    // "iio:deviceN" of the sensor behind our controller
+    std::string find() const {
+        const std::string base = "/sys/bus/iio/devices/";
+        DIR* dir = opendir(base.c_str());
+        if (dir == nullptr) return "";
+        std::string found;
         while (dirent* entry = readdir(dir)) {
-            if (strncmp(entry->d_name, "i2c-", 4) != 0) continue;
-            const std::string link = std::string("/sys/bus/i2c/devices/") + entry->d_name;
+            if (strncmp(entry->d_name, "iio:device", 10) != 0) continue;
             char target[PATH_MAX];
-            const ssize_t n = readlink(link.c_str(), target, sizeof(target) - 1);
+            const ssize_t n = readlink((base + entry->d_name).c_str(), target, sizeof(target) - 1);
             if (n <= 0) continue;
             target[n] = '\0';
-            if (strstr(target, controller_) == nullptr) continue;
-            fd = open((std::string("/dev/") + entry->d_name).c_str(), O_RDWR | O_CLOEXEC);
+            if (strstr(target, controller_) == nullptr ||
+                readLine(base + entry->d_name + "/name") != "sx9500") {
+                continue;
+            }
+            found = entry->d_name;
             break;
         }
         closedir(dir);
-        return fd;
-    }
-
-    bool transfer(i2c_msg* msgs, uint32_t count) {
-        if (fd_ < 0) fd_ = openBus();
-        if (fd_ < 0) return false;
-        i2c_rdwr_ioctl_data data{msgs, count};
-        return ioctl(fd_, I2C_RDWR, &data) == static_cast<int>(count);
+        return found;
     }
 
     const char* controller_;
-    uint16_t address_;
-    int fd_ = -1;
+    std::string sys_;
+    int events_ = -1;
+    bool near_ = true;
 };
 
 // An input device by its name
@@ -135,20 +199,12 @@ std::string chargers() {
     return out;
 }
 
-int dump(grip::Sensor& mobile, grip::Sensor& wifi) {
+int dump(const Sensor& mobile, const Sensor& wifi) {
     for (;;) {
-        for (grip::Sensor* s : {&mobile, &wifi}) {
-            int16_t useful = 0;
-            int16_t average = 0;
-            uint16_t offset = 0;
-            bool near = false;
+        for (const Sensor* s : {&mobile, &wifi}) {
             const char* name = s == &mobile ? "mobile" : "wifi";
-            if (s->chip().measure(&useful, &average, &offset) && s->chip().read(&near)) {
-                printf("%-6s %s useful %6d average %6d offset %5u  ", name,
-                       near ? "near" : "far ", useful, average, offset);
-            } else {
-                printf("%-6s not readable  ", name);
-            }
+            const std::string raw = s->raw();
+            printf("%-6s %s  ", name, raw.empty() ? "not readable" : raw.c_str());
         }
         printf("\n");
         fflush(stdout);
@@ -159,34 +215,35 @@ int dump(grip::Sensor& mobile, grip::Sensor& wifi) {
 }  // namespace
 
 int main(int argc, char** argv) {
-    I2cBus mobileBus("13860000.i2c", 0x28);
-    I2cBus wifiBus("13890000.i2c", 0x2b);
-    grip::Sensor mobile(mobileBus);
-    grip::Sensor wifi(wifiBus);
-
-    if (argc > 1 && strcmp(argv[1], "dump") == 0) return dump(mobile, wifi);
+    Sensor mobile("13860000.i2c");
+    Sensor wifi("13890000.i2c");
 
     const int epoll = epoll_create1(EPOLL_CLOEXEC);
-    const int inputs[] = {openInput("grip-main"), openInput("grip-wifi")};
-    const int cover = openInput("GPIO Keys");
-    for (int fd : {inputs[0], inputs[1], cover}) {
-        if (fd < 0) continue;
+    const auto watch = [epoll](int fd) {
+        if (fd < 0) return;
         // EPOLLWAKEUP: no suspend again before the change has reached the radios
         epoll_event event{};
         event.events = EPOLLIN | EPOLLWAKEUP;
         event.data.fd = fd;
         epoll_ctl(epoll, EPOLL_CTL_ADD, fd, &event);
-    }
-    if (inputs[0] < 0 || inputs[1] < 0) ALOGW("no interrupt lines, looking every %d ms", kPollMs);
+    };
+
+    if (argc > 1 && strcmp(argv[1], "dump") == 0) return dump(mobile, wifi);
+
+    const int cover = openInput("GPIO Keys");
+    watch(cover);
 
     grip::Nl80211 nl80211;
     std::string lastChargers = chargers();
     int lastMobile = -1;
     int lastWifi = -1;
     for (;;) {
-        const bool mobileNear = mobile.poll();
-        const bool wifiNear = wifi.poll();
-
+        for (Sensor* s : {&mobile, &wifi}) {
+            if (s->failed() && s->start()) watch(s->fd());
+            s->read();
+        }
+        const bool mobileNear = mobile.near();
+        const bool wifiNear = wifi.near();
         if (mobileNear != lastMobile) {
             ALOGI("mobile antenna: %s%s", mobileNear ? "near" : "far",
                   mobile.failed() ? " (sensor not readable)" : "");
@@ -216,7 +273,11 @@ int main(int argc, char** argv) {
         epoll_event events[3];
         const int n = epoll_wait(epoll, events, 3, kPollMs);
         bool covered = false;
-        for (int i = 0; i < n; i++) covered |= drain(events[i].data.fd);
+        for (int i = 0; i < n; i++) {
+            if (events[i].data.fd == cover) covered |= drain(cover);
+        }
+        mobile.read();
+        wifi.read();
 
         const std::string nowChargers = chargers();
         if (covered || nowChargers != lastChargers) {

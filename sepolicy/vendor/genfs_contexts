@@ -1,0 +1,3 @@
+# The I2C controllers of the two grip sensors
+genfscon sysfs /devices/platform/soc@0/13860000.i2c u:object_r:sysfs_gtaxllte_grip:s0
+genfscon sysfs /devices/platform/soc@0/13890000.i2c u:object_r:sysfs_gtaxllte_grip:s0

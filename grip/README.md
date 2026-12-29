@@ -24,7 +24,7 @@ from sleep, and the whole of it in a finished ROM.
 | interrupt | `gpa2-4`, low until read, no pull | `gpa2-3`, the same |
 
 The electrode is on input CS2 of each chip. Registers, as the vendor sets them
-up (`sx9306.h`):
+up:
 
 | register | value | |
 |---|---|---|
@@ -36,7 +36,7 @@ up (`sx9306.h`):
 | `0x0b` | `0x17` | average filters |
 | `0x0c` | `0x08` | proximity threshold |
 | `0x0d`, `0x0e` | `0x00` | hysteresis, unused |
-| `0x0f`, `0x10` | `0xc0`, `0xaa` | SAR engine |
+| `0x0f`, `0x10` | `0xc0`, `0xaa` | SAR engine, not used here |
 | `0x03` | `0x60` | interrupt on becoming near and far |
 
 `0x7f` = `0xde` resets the chip. `0x00` = `0xff` compensates: what is there now
@@ -45,13 +45,16 @@ compensates again when a charger is plugged or pulled and when the cover is
 closed, as both move the baseline.
 
 The vendor's values are in the device tree of the stock boot image and in the
-kernel source Samsung publishes (`drivers/sensors/sx9306*`). The code here is
-new.
+kernel source Samsung publishes (`drivers/sensors/sx9306*`). `0x06` to `0x0c`
+are set the same by the kernel's driver from the device tree; the chips held
+exactly these values when read back.
 
 ## What the service does
 
-`gtaxllte-gripd` programs both chips, waits for their interrupts and looks
-every two seconds anyway.
+The kernel's `sx9500` driver runs the chips (the SX9306 has the same
+registers); the device tree gives it the vendor's analog settings.
+`gtaxllte-gripd` writes the threshold of 160 and the scan period, takes the
+drivers' threshold events and looks every two seconds anyway.
 
 - **Mobile:** it sets `vendor.radio.grip` to `1` or `0`. The radio service
   passes that to the modem, which holds its own reduction for every band.
@@ -60,16 +63,17 @@ every two seconds anyway.
   nl80211, the same limit `iw dev wlan0 set txpower limit` sets.
 - **Bluetooth** transmits at 11.5 dBm at most and needs no reduction.
 
-A sensor that cannot be read counts as near.
+A sensor that is not there or cannot be set up counts as near. When the service
+starts, what is there becomes "nothing near": the driver has no way to say
+whether a sensor that is on already is near.
 
 `adb shell /vendor/bin/gtaxllte-gripd dump` (as root) prints the measurements,
-for trying it out with a hand. It only reads: the running service is what sets
-the chips up.
+for trying it out with a hand. It changes nothing.
 
 ## Seen on the tablet
 
-The chips stay powered through restarts and keep their registers; the
-interrupt setting is what tells the service that a chip still needs its setup.
+These were measured with an earlier service that read the registers itself.
+With the kernel's `sx9500` driver both sensors noticed a palm on the top edge as well, and the Wi-Fi limit followed (29 December).
 
 The difference register (`0x25`, `0x26`) is what the threshold of 160 is
 compared with:

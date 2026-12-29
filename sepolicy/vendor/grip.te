@@ -3,10 +3,13 @@ type gtaxllte_gripd, domain;
 type gtaxllte_gripd_exec, exec_type, vendor_file_type, file_type;
 init_daemon_domain(gtaxllte_gripd)
 
-# The two sensors, and their interrupt lines and the cover's magnet switch
-type gtaxllte_i2c_device, dev_type;
-allow gtaxllte_gripd gtaxllte_i2c_device:chr_file rw_file_perms;
+# The two sensors are IIO devices; the cover's magnet switch is an input device
+allow gtaxllte_gripd iio_device:chr_file r_file_perms;
 r_dir_file(gtaxllte_gripd, sysfs)
+# The sensors' own files in sysfs (genfs_contexts), for the threshold and the events
+type sysfs_gtaxllte_grip, fs_type, sysfs_type;
+r_dir_file(gtaxllte_gripd, sysfs_gtaxllte_grip)
+allow gtaxllte_gripd sysfs_gtaxllte_grip:file rw_file_perms;
 allow gtaxllte_gripd input_device:dir r_dir_perms;
 allow gtaxllte_gripd input_device:chr_file r_file_perms;
 
