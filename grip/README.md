@@ -50,8 +50,10 @@ new.
 
 ## What the service does
 
-`gtaxllte-gripd` programs both chips, waits for their interrupts and looks
-every two seconds anyway.
+The kernel's `sx9500` driver runs the chips (the SX9306 has the same
+registers); the device tree gives it the vendor's analog settings.
+`gtaxllte-gripd` writes the threshold of 160 and the scan period, takes the
+drivers' threshold events and looks every two seconds anyway.
 
 - **Mobile:** it sets `vendor.radio.grip` to `1` or `0`. The radio service
   passes that to the modem, which holds its own reduction for every band.
@@ -60,16 +62,16 @@ every two seconds anyway.
   nl80211, the same limit `iw dev wlan0 set txpower limit` sets.
 - **Bluetooth** transmits at 11.5 dBm at most and needs no reduction.
 
-A sensor that cannot be read counts as near.
+A sensor that is not there or cannot be set up counts as near. When the service
+starts, what is there becomes "nothing near": the driver has no way to say
+whether a sensor that is on already is near.
 
 `adb shell /vendor/bin/gtaxllte-gripd dump` (as root) prints the measurements,
-for trying it out with a hand. It only reads: the running service is what sets
-the chips up.
+for trying it out with a hand. It changes nothing.
 
 ## Seen on the tablet
 
-The chips stay powered through restarts and keep their registers; the
-interrupt setting is what tells the service that a chip still needs its setup.
+These were measured with an earlier service that read the registers itself.
 
 The difference register (`0x25`, `0x26`) is what the threshold of 160 is
 compared with:

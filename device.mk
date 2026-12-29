@@ -21,7 +21,9 @@ PRODUCT_PACKAGES += \
     kgnss-supl
 PRODUCT_COPY_FILES += \
     $(LTE_PATH)/configs/gps_debug.conf:$(TARGET_COPY_OUT_VENDOR)/etc/gps_debug.conf \
-    $(LTE_PATH)/firmware/open-gnss-k140.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/open-gnss-k140.bin
+    $(LTE_PATH)/firmware/open-gnss-k140.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/open-gnss-k140.bin \
+    $(LTE_PATH)/firmware/open-gnss-k140.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/samsung/gtaxllte/gnss.bin \
+    $(LTE_PATH)/rootdir/etc/init/gtaxllte-gnss.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/gtaxllte-gnss.rc
 PRODUCT_VENDOR_PROPERTIES += \
     ro.vendor.gps.supl_service=1
 

@@ -1,0 +1,4 @@
+# The GNSS core behind the kernel's GNSS subsystem: the GNSS service runs as system
+on boot
+    chown system system /dev/gnss0
+    chmod 0660 /dev/gnss0
