@@ -5,6 +5,9 @@ init_daemon_domain(gtaxllte_gripd)
 
 # The two sensors are IIO devices; the cover's magnet switch is an input device
 allow gtaxllte_gripd iio_device:chr_file r_file_perms;
+# IIO_GET_EVENT_FD_IOCTL = _IOR('i', 0x90, int): the events come on a file descriptor from it
+allow gtaxllte_gripd iio_device:chr_file ioctl;
+allowxperm gtaxllte_gripd iio_device:chr_file ioctl 0x6990;
 r_dir_file(gtaxllte_gripd, sysfs)
 # The sensors' own files in sysfs (genfs_contexts), for the threshold and the events
 type sysfs_gtaxllte_grip, fs_type, sysfs_type;
@@ -12,6 +15,9 @@ r_dir_file(gtaxllte_gripd, sysfs_gtaxllte_grip)
 allow gtaxllte_gripd sysfs_gtaxllte_grip:file rw_file_perms;
 allow gtaxllte_gripd input_device:dir r_dir_perms;
 allow gtaxllte_gripd input_device:chr_file r_file_perms;
+# EVIOCGNAME = _IOC(read, 'E', 0x06, len): the cover's switch is found by its name
+allow gtaxllte_gripd input_device:chr_file ioctl;
+allowxperm gtaxllte_gripd input_device:chr_file ioctl 0x4506;
 
 # A charger moves the sensors' baseline
 r_dir_file(gtaxllte_gripd, sysfs_batteryinfo)
