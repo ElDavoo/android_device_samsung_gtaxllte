@@ -72,6 +72,7 @@ for trying it out with a hand. It changes nothing.
 ## Seen on the tablet
 
 These were measured with an earlier service that read the registers itself.
+With the kernel's `sx9500` driver both sensors noticed a palm on the top edge as well, and the Wi-Fi limit followed (29 December).
 
 The difference register (`0x25`, `0x26`) is what the threshold of 160 is
 compared with:
