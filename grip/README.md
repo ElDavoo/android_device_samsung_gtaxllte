@@ -9,8 +9,9 @@ whatever touches it.
 **State (2026-12-29):** tried on an SM-T585 with the service started by hand
 (the device tree of this kernel added to another build). Both sensors notice a
 hand, their interrupts arrive, and the Wi-Fi limit goes from 26 to 11 dBm on
-5 GHz and back, with the network staying up. Not tried: 2.4 GHz, the modem's
-reduction, waking from sleep, and the whole of it in a finished ROM.
+5 GHz and back, with the network staying up. The modem lowers its power when
+the new radio service passes the flag on (below). Not tried: 2.4 GHz, waking
+from sleep, and the whole of it in a finished ROM.
 
 ## The hardware
 
@@ -80,6 +81,20 @@ compared with:
 
 For the top right sensor, fingers around the corner stayed below the threshold
 (126); a palm on the top edge there is detected.
+
+The modem, with the flag set by hand during a long upload over LTE (band 1,
+RSRP -94 dBm, 24 readings, twelve each way, taking turns):
+
+| flag | transmit power the modem reports |
+|---|---|
+| near | 9 to 14 dBm, never above 14 |
+| far | 8 to 21 dBm, depending on how much it sends |
+
+It reports the power on a service screen, the one behind `*#0011#`:
+`IPC_SVC_ENTER` (`0x0B01`, type set) with mode 4, type 0, third byte 0; the
+lines arrive as `IPC_SVC_DISPLAY_SCREEN` (`0x0B05`): a count, then per line a
+16 bit number and 32 characters. The line `Tx Pwr` shows `--` while the radio is
+idle. The message with the flag gets no answer.
 
 ## The modem's message
 
