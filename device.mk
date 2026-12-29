@@ -58,6 +58,10 @@ PRODUCT_COPY_FILES += \
     $(LTE_PATH)/firmware/radio/qca/LICENSE.QualcommAtheros-ath10k:$(TARGET_COPY_OUT_VENDOR)/firmware/qca/LICENSE.QualcommAtheros-ath10k \
     $(LTE_PATH)/firmware/radio/LICENSE.open-qca9377-firmware:$(TARGET_COPY_OUT_VENDOR)/firmware/LICENSE.open-qca9377-firmware
 
+# Recovery takes install packages of our user builds: their public certificate
+# (tools/release.sh signs them with its key)
+PRODUCT_EXTRA_RECOVERY_KEYS += $(LTE_PATH)/certs/releasekey
+
 # Overlays
 PRODUCT_PACKAGES += \
     T585TelephonyOverlay \
