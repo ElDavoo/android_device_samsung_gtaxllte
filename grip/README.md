@@ -6,8 +6,11 @@ antenna: two capacitive sensors tell when something is there, and the
 transmitters then turn down. Without this, the tablet transmits at full power
 whatever touches it.
 
-**State: not yet tested on the tablet.** The service's logic is tested on a PC
-against a made-up chip, and the values come from the vendor's software.
+**State (2026-12-29):** tried on an SM-T585 with the service started by hand
+(the device tree of this kernel added to another build). Both sensors notice a
+hand, their interrupts arrive, and the Wi-Fi limit goes from 26 to 11 dBm on
+5 GHz and back, with the network staying up. Not tried: 2.4 GHz, the modem's
+reduction, waking from sleep, and the whole of it in a finished ROM.
 
 ## The hardware
 
@@ -59,7 +62,24 @@ every two seconds anyway.
 A sensor that cannot be read counts as near.
 
 `adb shell /vendor/bin/gtaxllte-gripd dump` (as root) prints the measurements,
-for trying it out with a hand.
+for trying it out with a hand. It only reads: the running service is what sets
+the chips up.
+
+## Seen on the tablet
+
+The chips stay powered through restarts and keep their registers; the
+interrupt setting is what tells the service that a chip still needs its setup.
+
+The difference register (`0x25`, `0x26`) is what the threshold of 160 is
+compared with:
+
+| | mobile | Wi-Fi and Bluetooth |
+|---|---|---|
+| nothing near | 0 to 5 | up to about 80 |
+| hand | up to about 450 | up to about 970 |
+
+For the top right sensor, fingers around the corner stayed below the threshold
+(126); a palm on the top edge there is detected.
 
 ## The modem's message
 
