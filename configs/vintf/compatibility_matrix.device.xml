@@ -1,0 +1,14 @@
+<!--
+    Device HALs that no AOSP matrix lists. The build adds the rest of the framework matrix.
+-->
+<compatibility-matrix version="9.0" type="framework">
+    <!-- shannond's IMS service, declared by hardware/samsung/shannond -->
+    <hal format="aidl" optional="true">
+        <name>vendor.shannond.ims</name>
+        <version>1</version>
+        <interface>
+            <name>IShannonIms</name>
+            <instance>default</instance>
+        </interface>
+    </hal>
+</compatibility-matrix>

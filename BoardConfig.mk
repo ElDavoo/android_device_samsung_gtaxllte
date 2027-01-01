@@ -19,3 +19,5 @@ BOARD_VENDOR_SEPOLICY_DIRS += device/samsung/gtaxllte/sepolicy/vendor
 
 # VINTF: the LTE service brings its own fragment, and there is no Widevine
 DEVICE_MANIFEST_FILE := device/samsung/gtaxllte/configs/manifest.xml
+# shannond's IMS HAL is not in any AOSP matrix: the device adds it
+DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE := device/samsung/gtaxllte/configs/vintf/compatibility_matrix.device.xml
