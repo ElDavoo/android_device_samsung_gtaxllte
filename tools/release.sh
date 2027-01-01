@@ -59,7 +59,7 @@ else
 	rm "$T/target_files.zip"
 fi
 echo "variant: $BUILD"
-ota_from_target_files -k "$K/releasekey" --block --backup=true "$T/signed.zip" "$R/gtaxllte-install.zip" > "$R/ota.log" 2>&1 || { tail -20 "$R/ota.log" >&2; die "no install package, see $R/ota.log"; }
+ota_from_target_files -k "$K/releasekey" --block --backup=true "$T/signed.zip" "$R/gtaxllte-install.zip" > "$R/ota.log" 2>&1 || { grep -i -E 'vintf|error|missing|incompatible|not found' "$R/ota.log" | head -60 >&2; tail -20 "$R/ota.log" >&2; die "no install package, see $R/ota.log"; }
 python3 -I - "$T/signed.zip" "$R" << 'END'
 import shutil, sys, zipfile
 z = zipfile.ZipFile(sys.argv[1])
