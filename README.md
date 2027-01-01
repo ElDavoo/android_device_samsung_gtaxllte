@@ -10,6 +10,7 @@ Device tree with **open firmware, libraries and services** for LTE, GPS and vide
 | Video decoder and encoder | open firmware | [open-exynos-mfc](https://github.com/ElDavoo/open-exynos-mfc) |
 | Wi-Fi | open firmware, with radio tables and the calibration file taken from Samsung's closed files | [open-qca9377-firmware](https://github.com/ElDavoo/open-qca9377-firmware) |
 | Grip (SAR) sensors | less mobile and Wi-Fi transmit power while the tablet is held at an antenna | [grip/](grip/README.md) |
+| Vibration motor (the Wi-Fi model has none) | a driver built next to the kernel, and LineageOS' vibrator service | [kmod/vibrator/](kmod/vibrator/) |
 
 `firmware/` has the open firmware as built from these repositories (MIT licence).
 
