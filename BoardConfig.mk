@@ -15,6 +15,9 @@ TARGET_KERNEL_CONFIG_EXT += device/samsung/gtaxllte/configs/kernel/lte.config
 # the kernel, not into it. ueventd loads it (alias of the charger chip)
 TARGET_KERNEL_EXT_MODULE_ROOT := device/samsung/gtaxllte/kmod
 TARGET_KERNEL_EXT_MODULES := vibrator:kbuild
+# Since Linux 6.13 such a module is compiled next to its source, which the build
+# mounts read-only: MO= sends the files to out/ instead
+TARGET_KERNEL_ADDITIONAL_FLAGS += MO=$(abspath $(OUT_DIR))/target/product/gtaxllte/obj/KERNEL_EXT_MODULES
 
 # The recovery of the Wi-Fi model may install this, too
 TARGET_OTA_ASSERT_DEVICE := gtaxllte,gtaxlwifi
